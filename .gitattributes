@@ -1,0 +1,19 @@
+* text=auto
+
+# Keep Unix scripts and source files strictly LF so Windows git checkouts never break macOS/Linux
+*.sh text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.svg text eol=lf
+
+# Windows batch and PowerShell scripts use CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.webp binary

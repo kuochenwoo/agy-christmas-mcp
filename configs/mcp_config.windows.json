@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "composer": {
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "${PLUGIN_ROOT}/bin/run_server.cmd",
+        "--data_dir=${PLUGIN_DATA}"
+      ],
+      "env": {
+        "PYTHONUTF8": "1",
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}

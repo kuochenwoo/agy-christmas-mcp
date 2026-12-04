@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="treeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded festive badge with ~11% margin -->
+  <rect x="14" y="14" width="100" height="100" rx="26" fill="url(#bgGrad)" stroke="#fde047" stroke-width="3.5"/>
+  <!-- Chat bubble silhouette -->
+  <path d="M34 44 C34 35, 42 30, 54 30 L76 30 C88 30, 96 35, 96 44 L96 68 C96 77, 88 82, 76 82 L56 82 L41 94 L44 81 C37 79, 34 74, 34 68 Z" fill="#ffffff"/>
+  <!-- Mini Christmas Tree inside chat bubble -->
+  <polygon points="65,37 50,58 80,58" fill="url(#treeGrad)"/>
+  <polygon points="65,48 46,71 84,71" fill="url(#treeGrad)"/>
+  <rect x="61" y="71" width="8" height="6" rx="1.5" fill="#78350f"/>
+  <!-- Golden Star -->
+  <circle cx="65" cy="36" r="4.5" fill="#facc15"/>
+  <!-- Sparkles -->
+  <circle cx="28" cy="30" r="2.5" fill="#fef08a"/>
+  <circle cx="99" cy="94" r="3" fill="#fef08a"/>
+  <circle cx="98" cy="28" r="2" fill="#ffffff"/>
+</svg>

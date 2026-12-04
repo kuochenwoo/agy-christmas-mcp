@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "composer": {
+      "command": "/bin/bash",
+      "args": [
+        "${PLUGIN_ROOT}/bin/run_server.sh",
+        "--data_dir=${PLUGIN_DATA}"
+      ],
+      "env": {
+        "PYTHONUTF8": "1",
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  }
+}
