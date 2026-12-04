@@ -1,19 +1,32 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 param(
+    [ValidateSet('auto', 'node', 'python')]
+    [string]$Runtime = 'auto',
     [switch]$UsePython
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+if ($UsePython) {
+    $Runtime = 'python'
+}
+
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PluginName = 'christmas-chat'
 $TargetDir = Join-Path (Join-Path (Join-Path (Join-Path $env:USERPROFILE '.gemini') 'config') 'plugins') $PluginName
-$Runtime = if ($UsePython) { 'python' } else { 'node' }
 
-Write-Host "==> Installing Antigravity plugin '$PluginName' (Windows, runtime=$Runtime)"
-Write-Host "    Source: $ScriptDir"
-Write-Host "    Target: $TargetDir"
+function Remove-PathSafely {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.PSIsContainer) {
+        [System.IO.Directory]::Delete($item.FullName, $true)
+    } else {
+        $item.Attributes = 'Normal'
+        [System.IO.File]::Delete($item.FullName)
+    }
+}
 
 function Find-NodeExe {
     $nodeCmd = Get-Command 'node.exe' -ErrorAction SilentlyContinue
@@ -97,52 +110,67 @@ function Find-RealPython {
     return $null
 }
 
-$NodeExe = $null
+$NodeExe = Find-NodeExe
 $PythonExe = $null
-if ($UsePython) {
+$SelectedRuntime = $Runtime
+
+if ($Runtime -eq 'auto') {
+    if ($NodeExe) {
+        $SelectedRuntime = 'node'
+    } else {
+        $PythonExe = Find-RealPython
+        if ($PythonExe) {
+            $SelectedRuntime = 'python'
+        } else {
+            $SelectedRuntime = 'node'
+        }
+    }
+} elseif ($Runtime -eq 'python') {
     $PythonExe = Find-RealPython
     if (-not $PythonExe) {
-        Write-Error "Python 3.8+ was not found on this machine. Re-run without -UsePython to use the zero-dependency Node.js server."
+        Write-Error "Python 3.8+ was not found on this machine. Install Python 3 or run with -Runtime node."
         exit 1
     }
+}
+
+Write-Host "==> Installing Antigravity plugin '$PluginName' (Windows, runtime=$SelectedRuntime)"
+Write-Host "    Source: $ScriptDir"
+Write-Host "    Target: $TargetDir"
+
+if ($SelectedRuntime -eq 'python') {
     $PyVer = & $PythonExe --version 2>&1
     Write-Host "==> Detected Python: $PythonExe ($PyVer)"
+} elseif ($NodeExe) {
+    $NodeVer = & $NodeExe --version 2>&1
+    Write-Host "==> Detected Node.js: $NodeExe ($NodeVer)"
 } else {
-    $NodeExe = Find-NodeExe
-    if ($NodeExe) {
-        $NodeVer = & $NodeExe --version 2>&1
-        Write-Host "==> Detected Node.js: $NodeExe ($NodeVer)"
-    } else {
-        Write-Host "==> System Node.js 18+ not found on PATH (Antigravity will use its bundled Node.js runtime)."
-    }
+    Write-Host "==> Neither system Node.js 18+ nor Python 3.8+ found on PATH (falling back to Antigravity bundled Node.js)."
 }
 
 if (-not (Test-Path -LiteralPath $TargetDir)) {
     New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
 }
 
-# Copy plugin payload cleanly while preserving any existing .data\state.json
+# Copy plugin payload cleanly without interactive prompts while preserving any existing .data\state.json
 foreach ($item in @('plugin.json', 'README.md', 'assets', 'bin', 'skills', 'ui')) {
     $srcPath = Join-Path $ScriptDir $item
     $dstPath = Join-Path $TargetDir $item
     if (Test-Path -LiteralPath $srcPath) {
-        if (Test-Path -LiteralPath $dstPath) {
-            Remove-Item -LiteralPath $dstPath -Recurse -Force
-        }
+        Remove-PathSafely -Path $dstPath
         Copy-Item -LiteralPath $srcPath -Destination $dstPath -Recurse -Force
     }
 }
 
 # Remove stray cache or metadata files
 Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -Include '.DS_Store', 'Thumbs.db' -ErrorAction SilentlyContinue |
-    Remove-Item -Force -ErrorAction SilentlyContinue
+    ForEach-Object { Remove-PathSafely -Path $_.FullName }
 Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue |
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    ForEach-Object { Remove-PathSafely -Path $_.FullName }
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $mcpConfigPath = Join-Path $TargetDir 'mcp_config.json'
 
-if ($UsePython) {
+if ($SelectedRuntime -eq 'python') {
     $mcpConfig = [ordered]@{
         mcpServers = [ordered]@{
             composer = [ordered]@{

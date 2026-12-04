@@ -230,7 +230,7 @@ def handle_request(req: dict):
             },
             "serverInfo": {
                 "name": "christmas-chat-composer",
-                "version": "1.4.0"
+                "version": "1.4.1"
             }
         })
     elif method == "ping":

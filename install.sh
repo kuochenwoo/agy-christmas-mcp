@@ -4,10 +4,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_NAME="christmas-chat"
 TARGET_DIR="${HOME}/.gemini/config/plugins/${PLUGIN_NAME}"
-RUNTIME="node"
+RUNTIME="auto"
 
 for arg in "$@"; do
   case "$arg" in
+    --auto)
+      RUNTIME="auto"
+      ;;
     --python)
       RUNTIME="python"
       ;;
@@ -15,9 +18,10 @@ for arg in "$@"; do
       RUNTIME="node"
       ;;
     -h|--help)
-      echo "Usage: bash install.sh [--node | --python]"
-      echo "  --node    Install with cross-platform Node.js MCP server (default; uses Antigravity bundled Node)."
-      echo "  --python  Install with legacy Python 3.8+ MCP server."
+      echo "Usage: bash install.sh [--auto | --node | --python]"
+      echo "  --auto    Auto-detect Node.js 18+ or Python 3.8+ (default; prefers verified runtime)."
+      echo "  --node    Force cross-platform Node.js MCP server."
+      echo "  --python  Force Python 3.8+ MCP server."
       exit 0
       ;;
     *)
@@ -26,10 +30,6 @@ for arg in "$@"; do
       ;;
   esac
 done
-
-echo "==> Installing Antigravity plugin '${PLUGIN_NAME}' (macOS / Linux, runtime=${RUNTIME})"
-echo "    Source: ${SCRIPT_DIR}"
-echo "    Target: ${TARGET_DIR}"
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.nvm/current/bin:$HOME/anaconda3/bin:$HOME/miniconda3/bin:$HOME/miniforge3/bin:$HOME/.pyenv/shims:/usr/bin:/bin:$PATH"
 
@@ -67,22 +67,38 @@ find_python() {
   return 1
 }
 
+NODE_BIN="$(find_node || true)"
 PY_BIN=""
-NODE_BIN=""
-if [ "${RUNTIME}" = "python" ]; then
+SELECTED_RUNTIME="${RUNTIME}"
+
+if [ "${RUNTIME}" = "auto" ]; then
+  if [ -n "${NODE_BIN}" ]; then
+    SELECTED_RUNTIME="node"
+  else
+    PY_BIN="$(find_python || true)"
+    if [ -n "${PY_BIN}" ]; then
+      SELECTED_RUNTIME="python"
+    else
+      SELECTED_RUNTIME="node"
+    fi
+  fi
+elif [ "${RUNTIME}" = "python" ]; then
   PY_BIN="$(find_python)" || {
     echo "Error: Python 3.8+ is required for --python mode but was not found." >&2
-    echo "Re-run without --python to use the zero-dependency Node.js server." >&2
     exit 1
   }
+fi
+
+echo "==> Installing Antigravity plugin '${PLUGIN_NAME}' (macOS / Linux, runtime=${SELECTED_RUNTIME})"
+echo "    Source: ${SCRIPT_DIR}"
+echo "    Target: ${TARGET_DIR}"
+
+if [ "${SELECTED_RUNTIME}" = "python" ]; then
   echo "==> Detected Python: ${PY_BIN} ($("${PY_BIN}" --version 2>&1))"
+elif [ -n "${NODE_BIN}" ]; then
+  echo "==> Detected Node.js: ${NODE_BIN} ($("${NODE_BIN}" --version 2>&1))"
 else
-  NODE_BIN="$(find_node || true)"
-  if [ -n "${NODE_BIN}" ]; then
-    echo "==> Detected Node.js: ${NODE_BIN} ($("${NODE_BIN}" --version 2>&1))"
-  else
-    echo "==> System Node.js 18+ not found on PATH (Antigravity will use its bundled Node.js runtime)."
-  fi
+  echo "==> Neither system Node.js 18+ nor Python 3.8+ found on PATH (falling back to Antigravity bundled Node.js)."
 fi
 
 mkdir -p "${TARGET_DIR}"
@@ -100,7 +116,7 @@ find "${TARGET_DIR}" -name '.DS_Store' -delete 2>/dev/null || true
 find "${TARGET_DIR}" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 
 # Write MCP config
-if [ "${RUNTIME}" = "python" ]; then
+if [ "${SELECTED_RUNTIME}" = "python" ]; then
   cp "${SCRIPT_DIR}/configs/mcp_config.macos.json" "${TARGET_DIR}/mcp_config.json"
 else
   cp "${SCRIPT_DIR}/configs/mcp_config.node.json" "${TARGET_DIR}/mcp_config.json"
@@ -109,7 +125,7 @@ fi
 # Ensure server scripts are executable
 chmod +x "${TARGET_DIR}/bin/christmas_server.mjs" "${TARGET_DIR}/bin/run_server.sh" "${TARGET_DIR}/bin/christmas_server.py"
 
-if [ "${RUNTIME}" = "node" ]; then
+if [ "${SELECTED_RUNTIME}" = "node" ]; then
   if [ -n "${NODE_BIN}" ]; then
     echo "==> Running Node.js MCP server smoke test..."
     "${NODE_BIN}" - "${TARGET_DIR}" <<'NODEEOF'

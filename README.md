@@ -31,7 +31,7 @@ cd agy-christmas-mcp
 bash install.sh
 ```
 
-脚本会将插件安装到 `~/.gemini/config/plugins/christmas-chat/`，写入跨平台 Node.js MCP 配置，并在检测到系统 Node.js 18+ 时自动执行 JSON-RPC 冒烟测试（如需切回 Python 3.8+ 服务端，可运行 `bash install.sh --python`）。
+脚本会自动检测本机可用的运行环境（优先使用已验证的 Node.js 18+，未安装时自动切换为 Python 3.8+ 并通过冒烟测试），将插件安装到 `~/.gemini/config/plugins/christmas-chat/`（也可传 `--node` 或 `--python` 强制指定）。
 
 #### Windows
 
@@ -42,7 +42,7 @@ bash install.sh
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-脚本会将插件复制到 `%USERPROFILE%\.gemini\config\plugins\christmas-chat\` 并写入无 BOM UTF-8 的跨平台 Node.js `mcp_config.json`（无需本机安装 Python，Antigravity 会自动调用内置 Node 运行时；如需切回 Python 3.8+ 服务端，可加 `-UsePython` 参数）。
+脚本会自动检测本机已验证的 Node.js 18+ 或 Python 3.8+（无交互弹窗覆盖安装，自动保留 `.data/state.json`），将插件复制到 `%USERPROFILE%\.gemini\config\plugins\christmas-chat\` 并写入对应的无 BOM UTF-8 `mcp_config.json` 与执行冒烟测试（也可传 `-Runtime node` 或 `-Runtime python` 强制指定）。
 
 > 重复运行安装脚本升级插件时，原有保存的发送记录与自定义收藏（`.data/state.json`）会保留。
 

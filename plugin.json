@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "christmas-chat",
   "displayName": "哈基米输入台",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "支持工作与休闲双模式切换的哈基米输入工作台：工作模式提供简约专业皮肤与低调小猫形象，休闲模式保留圣诞星雾场景与完整互动体验，内置 AI4S 科研与代码模板、专注计时与直发功能。",
   "logo": "assets/avatar_icon.png",
   "suggestedPrompts": [
