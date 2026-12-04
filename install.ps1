@@ -16,15 +16,23 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PluginName = 'christmas-chat'
 $TargetDir = Join-Path (Join-Path (Join-Path (Join-Path $env:USERPROFILE '.gemini') 'config') 'plugins') $PluginName
 
-function Remove-PathSafely {
-    param([string]$Path)
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    $item = Get-Item -LiteralPath $Path -Force
-    if ($item.PSIsContainer) {
-        [System.IO.Directory]::Delete($item.FullName, $true)
-    } else {
-        $item.Attributes = 'Normal'
-        [System.IO.File]::Delete($item.FullName)
+function Copy-TreeInPlace {
+    param([string]$SourceDir, [string]$DestDir)
+    [System.IO.Directory]::CreateDirectory($DestDir) | Out-Null
+    foreach ($entry in [System.IO.Directory]::GetFileSystemEntries($SourceDir)) {
+        $name = [System.IO.Path]::GetFileName($entry)
+        if ($name -eq '.DS_Store' -or $name -eq 'Thumbs.db' -or $name -eq 'desktop.ini' -or $name -eq '__pycache__') {
+            continue
+        }
+        $dst = Join-Path $DestDir $name
+        if ([System.IO.Directory]::Exists($entry)) {
+            Copy-TreeInPlace -SourceDir $entry -DestDir $dst
+        } else {
+            if ([System.IO.File]::Exists($dst)) {
+                try { [System.IO.File]::SetAttributes($dst, [System.IO.FileAttributes]::Normal) } catch {}
+            }
+            [System.IO.File]::Copy($entry, $dst, $true)
+        }
     }
 }
 
@@ -144,28 +152,29 @@ if ($SelectedRuntime -eq 'python') {
     $NodeVer = & $NodeExe --version 2>&1
     Write-Host "==> Detected Node.js: $NodeExe ($NodeVer)"
 } else {
-    Write-Host "==> Neither system Node.js 18+ nor Python 3.8+ found on PATH (falling back to Antigravity bundled Node.js)."
+    Write-Host "==> Neither system Node.js 18+ nor Python 3.8+ found on PATH (using Antigravity bundled Node.js)."
 }
 
-if (-not (Test-Path -LiteralPath $TargetDir)) {
-    New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
-}
+[System.IO.Directory]::CreateDirectory($TargetDir) | Out-Null
 
-# Copy plugin payload cleanly without interactive prompts while preserving any existing .data\state.json
+# Sync plugin payload in-place (works even while Antigravity watches target folders, preserves .data\state.json)
 foreach ($item in @('plugin.json', 'README.md', 'assets', 'bin', 'skills', 'ui')) {
     $srcPath = Join-Path $ScriptDir $item
     $dstPath = Join-Path $TargetDir $item
-    if (Test-Path -LiteralPath $srcPath) {
-        Remove-PathSafely -Path $dstPath
-        Copy-Item -LiteralPath $srcPath -Destination $dstPath -Recurse -Force
+    if ([System.IO.Directory]::Exists($srcPath)) {
+        Copy-TreeInPlace -SourceDir $srcPath -DestDir $dstPath
+        # Clean up any stray nested directory left by older PowerShell versions
+        $nestedDup = Join-Path $dstPath $item
+        if ([System.IO.Directory]::Exists($nestedDup)) {
+            try { [System.IO.Directory]::Delete($nestedDup, $true) } catch {}
+        }
+    } elseif ([System.IO.File]::Exists($srcPath)) {
+        if ([System.IO.File]::Exists($dstPath)) {
+            try { [System.IO.File]::SetAttributes($dstPath, [System.IO.FileAttributes]::Normal) } catch {}
+        }
+        [System.IO.File]::Copy($srcPath, $dstPath, $true)
     }
 }
-
-# Remove stray cache or metadata files
-Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -Include '.DS_Store', 'Thumbs.db' -ErrorAction SilentlyContinue |
-    ForEach-Object { Remove-PathSafely -Path $_.FullName }
-Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue |
-    ForEach-Object { Remove-PathSafely -Path $_.FullName }
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $mcpConfigPath = Join-Path $TargetDir 'mcp_config.json'
@@ -192,8 +201,45 @@ if ($SelectedRuntime -eq 'python') {
     $jsonText = ($mcpConfig | ConvertTo-Json -Depth 6) + "`n"
     [System.IO.File]::WriteAllText($mcpConfigPath, $jsonText, $utf8NoBom)
     Write-Host "==> Wrote Windows Python MCP config: $mcpConfigPath"
-    Write-Host "==> Running Python MCP server smoke test..."
+} else {
+    $mcpConfig = [ordered]@{
+        mcpServers = [ordered]@{
+            composer = [ordered]@{
+                command = 'node'
+                args = @(
+                    '${PLUGIN_ROOT}/bin/christmas_server.mjs',
+                    '--data_dir=${PLUGIN_DATA}'
+                )
+            }
+        }
+    }
+    $jsonText = ($mcpConfig | ConvertTo-Json -Depth 6) + "`n"
+    [System.IO.File]::WriteAllText($mcpConfigPath, $jsonText, $utf8NoBom)
+    Write-Host "==> Wrote cross-platform Node.js MCP config: $mcpConfigPath"
+}
 
+# Verify all required plugin files are present
+$requiredFiles = @(
+    'plugin.json',
+    'mcp_config.json',
+    'bin\christmas_server.mjs',
+    'bin\christmas_server.py',
+    'ui\app.html',
+    'assets\avatar_icon.png',
+    'skills\christmas-composer\SKILL.md',
+    'skills\hakimi-persona\SKILL.md'
+)
+foreach ($rel in $requiredFiles) {
+    $full = Join-Path $TargetDir $rel
+    if (-not [System.IO.File]::Exists($full)) {
+        Write-Error "Installation verification failed: missing required file '$full'"
+        exit 1
+    }
+}
+Write-Host "==> Verified plugin payload files (8/8 present)."
+
+if ($SelectedRuntime -eq 'python') {
+    Write-Host "==> Running Python MCP server smoke test..."
     $smokeCode = @'
 import json, subprocess, sys, tempfile
 from pathlib import Path
@@ -224,32 +270,15 @@ with tempfile.TemporaryDirectory() as td:
     assert html_len > 10000, f"Unexpectedly small UI bundle: {html_len}"
     print(f"    Smoke test passed (runtime=python, tools={tools}, ui_bytes={html_len})")
 '@
-
     $serverPy = Join-Path (Join-Path $TargetDir 'bin') 'christmas_server.py'
     & $PythonExe -X utf8 -B -c $smokeCode $PythonExe $serverPy
     if ($LASTEXITCODE -ne 0) {
         Write-Error "MCP server smoke test failed."
         exit 1
     }
-} else {
-    $mcpConfig = [ordered]@{
-        mcpServers = [ordered]@{
-            composer = [ordered]@{
-                command = 'node'
-                args = @(
-                    '${PLUGIN_ROOT}/bin/christmas_server.mjs',
-                    '--data_dir=${PLUGIN_DATA}'
-                )
-            }
-        }
-    }
-    $jsonText = ($mcpConfig | ConvertTo-Json -Depth 6) + "`n"
-    [System.IO.File]::WriteAllText($mcpConfigPath, $jsonText, $utf8NoBom)
-    Write-Host "==> Wrote cross-platform Node.js MCP config: $mcpConfigPath"
-
-    if ($NodeExe) {
-        Write-Host "==> Running Node.js MCP server smoke test..."
-        $smokeJs = @'
+} elseif ($NodeExe) {
+    Write-Host "==> Running Node.js MCP server smoke test..."
+    $smokeJs = @'
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -282,19 +311,18 @@ try {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 '@
-        $serverMjs = Join-Path (Join-Path $TargetDir 'bin') 'christmas_server.mjs'
-        & $NodeExe -e $smokeJs $serverMjs
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error "Node.js MCP server smoke test failed."
-            exit 1
-        }
-    } else {
-        Write-Host "==> Skipping local smoke test (no system node.exe on PATH); Antigravity's bundled Node runtime will launch the server."
+    $serverMjs = Join-Path (Join-Path $TargetDir 'bin') 'christmas_server.mjs'
+    & $NodeExe -e $smokeJs $serverMjs
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Node.js MCP server smoke test failed."
+        exit 1
     }
+} else {
+    Write-Host "==> Skipping CLI smoke test (no system node.exe on PATH); Antigravity's bundled Node.js will launch christmas_server.mjs."
 }
 
 Write-Host ""
 Write-Host "Done! Installed to: $TargetDir" -ForegroundColor Green
 Write-Host "Next steps:"
-Write-Host "  1. Open Antigravity (or reload plugins / restart if it was already running)."
+Write-Host "  1. In Antigravity, open Customizations -> Installed -> christmas-chat -> MCP -> Restart (or restart Antigravity)."
 Write-Host "  2. Click '+' in the right side pane and select '哈基米输入台', or ask Hakimi to open it."

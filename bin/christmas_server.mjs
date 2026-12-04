@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const APP_URI = "ui://christmas-chat/app.html";
 const MIME_TYPE = "text/html;profile=mcp-app";
-const SERVER_VERSION = "1.4.1";
+const SERVER_VERSION = "1.4.2";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(SCRIPT_DIR, "..");
