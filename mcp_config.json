@@ -1,15 +1,11 @@
 {
   "mcpServers": {
     "composer": {
-      "command": "/bin/bash",
+      "command": "node",
       "args": [
-        "${PLUGIN_ROOT}/bin/run_server.sh",
+        "${PLUGIN_ROOT}/bin/christmas_server.mjs",
         "--data_dir=${PLUGIN_DATA}"
-      ],
-      "env": {
-        "PYTHONUTF8": "1",
-        "PYTHONUNBUFFERED": "1"
-      }
+      ]
     }
   }
 }

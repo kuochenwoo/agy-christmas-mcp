@@ -50,13 +50,19 @@ def parse_args():
 
 def _resolve_optional_path(raw: str, fallback: Path) -> Path:
     val = (raw or "").strip()
-    if not val or val in ("${PLUGIN_DATA}", "${PLUGIN_ROOT}"):
+    if not val:
         return fallback
-    return Path(os.path.expandvars(val)).expanduser()
+    expanded = os.path.expandvars(val).strip()
+    if not expanded or expanded in ("${PLUGIN_DATA}", "${PLUGIN_ROOT}"):
+        return fallback
+    return Path(expanded).expanduser()
 
 
 ARGS = parse_args()
-DATA_DIR = _resolve_optional_path(ARGS.data_dir, PLUGIN_ROOT / ".data")
+DATA_DIR = _resolve_optional_path(
+    ARGS.data_dir or os.environ.get("PLUGIN_DATA", ""),
+    PLUGIN_ROOT / ".data",
+)
 STATE_FILE = DATA_DIR / "state.json"
 HTML_PATH = _resolve_optional_path(
     os.environ.get("CHRISTMAS_CHAT_HTML") or ARGS.html_path,
@@ -224,7 +230,7 @@ def handle_request(req: dict):
             },
             "serverInfo": {
                 "name": "christmas-chat-composer",
-                "version": "1.0.0"
+                "version": "1.4.0"
             }
         })
     elif method == "ping":

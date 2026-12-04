@@ -1,14 +1,32 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
+param(
+    [switch]$UsePython
+)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PluginName = 'christmas-chat'
 $TargetDir = Join-Path (Join-Path (Join-Path (Join-Path $env:USERPROFILE '.gemini') 'config') 'plugins') $PluginName
+$Runtime = if ($UsePython) { 'python' } else { 'node' }
 
-Write-Host "==> Installing Antigravity plugin '$PluginName' (Windows)"
+Write-Host "==> Installing Antigravity plugin '$PluginName' (Windows, runtime=$Runtime)"
 Write-Host "    Source: $ScriptDir"
 Write-Host "    Target: $TargetDir"
+
+function Find-NodeExe {
+    $nodeCmd = Get-Command 'node.exe' -ErrorAction SilentlyContinue
+    if ($nodeCmd) {
+        try {
+            & $nodeCmd.Source -e "process.exit(Number(process.versions.node.split('.')[0]) >= 18 ? 0 : 1)" 2>$null
+            if ($LASTEXITCODE -eq 0) { return $nodeCmd.Source }
+        } catch {
+            return $null
+        }
+    }
+    return $null
+}
 
 function Test-RealPython {
     param([string]$ExePath, [string[]]$PrefixArgs = @())
@@ -32,20 +50,17 @@ function Test-RealPython {
 }
 
 function Find-RealPython {
-    # 1. Explicit override via environment variable
     if (-not [string]::IsNullOrWhiteSpace($env:CHRISTMAS_CHAT_PYTHON)) {
         $found = Test-RealPython -ExePath $env:CHRISTMAS_CHAT_PYTHON
         if ($found) { return $found }
     }
 
-    # 2. Official Windows Python Launcher (py -3)
     $pyCmd = Get-Command 'py.exe' -ErrorAction SilentlyContinue
     if ($pyCmd) {
         $found = Test-RealPython -ExePath $pyCmd.Source -PrefixArgs @('-3')
         if ($found) { return $found }
     }
 
-    # 3. python / python3 on PATH (excluding Microsoft Store WindowsApps stubs)
     foreach ($name in @('python.exe', 'python3.exe')) {
         $cmds = Get-Command $name -All -ErrorAction SilentlyContinue
         if ($cmds) {
@@ -56,7 +71,6 @@ function Find-RealPython {
         }
     }
 
-    # 4. Common Python & Conda install directories on Windows
     $candidates = @(
         (Join-Path $env:USERPROFILE 'anaconda3\python.exe'),
         (Join-Path $env:USERPROFILE 'miniconda3\python.exe'),
@@ -83,14 +97,25 @@ function Find-RealPython {
     return $null
 }
 
-$PythonExe = Find-RealPython
-if (-not $PythonExe) {
-    Write-Error "Python 3.8+ was not found on this machine. Install Python 3 from https://www.python.org/downloads/ (check 'Add python.exe to PATH') and run this installer again."
-    exit 1
+$NodeExe = $null
+$PythonExe = $null
+if ($UsePython) {
+    $PythonExe = Find-RealPython
+    if (-not $PythonExe) {
+        Write-Error "Python 3.8+ was not found on this machine. Re-run without -UsePython to use the zero-dependency Node.js server."
+        exit 1
+    }
+    $PyVer = & $PythonExe --version 2>&1
+    Write-Host "==> Detected Python: $PythonExe ($PyVer)"
+} else {
+    $NodeExe = Find-NodeExe
+    if ($NodeExe) {
+        $NodeVer = & $NodeExe --version 2>&1
+        Write-Host "==> Detected Node.js: $NodeExe ($NodeVer)"
+    } else {
+        Write-Host "==> System Node.js 18+ not found on PATH (Antigravity will use its bundled Node.js runtime)."
+    }
 }
-
-$PyVer = & $PythonExe --version 2>&1
-Write-Host "==> Detected Python: $PythonExe ($PyVer)"
 
 if (-not (Test-Path -LiteralPath $TargetDir)) {
     New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
@@ -114,35 +139,34 @@ Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -Include '.DS_Store', 'Thu
 Get-ChildItem -LiteralPath $TargetDir -Recurse -Force -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue |
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
-# Write Windows-native mcp_config.json (UTF-8 without BOM) using exact resolved python.exe
-$mcpConfig = [ordered]@{
-    mcpServers = [ordered]@{
-        composer = [ordered]@{
-            command = $PythonExe
-            args = @(
-                '-X',
-                'utf8',
-                '-u',
-                '${PLUGIN_ROOT}/bin/christmas_server.py',
-                '--data_dir=${PLUGIN_DATA}'
-            )
-            env = [ordered]@{
-                PYTHONUTF8 = '1'
-                PYTHONUNBUFFERED = '1'
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$mcpConfigPath = Join-Path $TargetDir 'mcp_config.json'
+
+if ($UsePython) {
+    $mcpConfig = [ordered]@{
+        mcpServers = [ordered]@{
+            composer = [ordered]@{
+                command = $PythonExe
+                args = @(
+                    '-X',
+                    'utf8',
+                    '-u',
+                    '${PLUGIN_ROOT}/bin/christmas_server.py',
+                    '--data_dir=${PLUGIN_DATA}'
+                )
+                env = [ordered]@{
+                    PYTHONUTF8 = '1'
+                    PYTHONUNBUFFERED = '1'
+                }
             }
         }
     }
-}
+    $jsonText = ($mcpConfig | ConvertTo-Json -Depth 6) + "`n"
+    [System.IO.File]::WriteAllText($mcpConfigPath, $jsonText, $utf8NoBom)
+    Write-Host "==> Wrote Windows Python MCP config: $mcpConfigPath"
+    Write-Host "==> Running Python MCP server smoke test..."
 
-$jsonText = ($mcpConfig | ConvertTo-Json -Depth 6) + "`n"
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-$mcpConfigPath = Join-Path $TargetDir 'mcp_config.json'
-[System.IO.File]::WriteAllText($mcpConfigPath, $jsonText, $utf8NoBom)
-
-Write-Host "==> Wrote Windows MCP config: $mcpConfigPath"
-Write-Host "==> Running MCP server smoke test..."
-
-$smokeCode = @'
+    $smokeCode = @'
 import json, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -170,14 +194,75 @@ with tempfile.TemporaryDirectory() as td:
     html_len = len(lines[2]["result"]["contents"][0]["text"])
     assert "open_christmas_composer" in tools, f"Missing expected tool: {tools}"
     assert html_len > 10000, f"Unexpectedly small UI bundle: {html_len}"
-    print(f"    Smoke test passed (tools={tools}, ui_bytes={html_len})")
+    print(f"    Smoke test passed (runtime=python, tools={tools}, ui_bytes={html_len})")
 '@
 
-$serverPy = Join-Path (Join-Path $TargetDir 'bin') 'christmas_server.py'
-& $PythonExe -X utf8 -B -c $smokeCode $PythonExe $serverPy
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "MCP server smoke test failed."
-    exit 1
+    $serverPy = Join-Path (Join-Path $TargetDir 'bin') 'christmas_server.py'
+    & $PythonExe -X utf8 -B -c $smokeCode $PythonExe $serverPy
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "MCP server smoke test failed."
+        exit 1
+    }
+} else {
+    $mcpConfig = [ordered]@{
+        mcpServers = [ordered]@{
+            composer = [ordered]@{
+                command = 'node'
+                args = @(
+                    '${PLUGIN_ROOT}/bin/christmas_server.mjs',
+                    '--data_dir=${PLUGIN_DATA}'
+                )
+            }
+        }
+    }
+    $jsonText = ($mcpConfig | ConvertTo-Json -Depth 6) + "`n"
+    [System.IO.File]::WriteAllText($mcpConfigPath, $jsonText, $utf8NoBom)
+    Write-Host "==> Wrote cross-platform Node.js MCP config: $mcpConfigPath"
+
+    if ($NodeExe) {
+        Write-Host "==> Running Node.js MCP server smoke test..."
+        $smokeJs = @'
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const serverPath = process.argv[1];
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "christmas-chat-smoke-"));
+try {
+  const reqs = [
+    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } },
+    { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+    { jsonrpc: "2.0", id: 3, method: "resources/read", params: { uri: "ui://christmas-chat/app.html" } }
+  ];
+  const proc = spawnSync(process.execPath, [serverPath, `--data_dir=${tmpDir}`], {
+    input: reqs.map((r) => JSON.stringify(r)).join("\n") + "\n",
+    encoding: "utf8",
+    timeout: 10000
+  });
+  if (proc.status !== 0) {
+    throw new Error(`Server exited with code ${proc.status}: ${proc.stderr}`);
+  }
+  const lines = proc.stdout.trim().split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+  if (lines.length !== 3) throw new Error(`Expected 3 responses, got ${lines.length}`);
+  const tools = lines[1].result.tools.map((t) => t.name);
+  const htmlLen = lines[2].result.contents[0].text.length;
+  if (!tools.includes("open_christmas_composer")) throw new Error(`Missing tool: ${tools}`);
+  if (htmlLen <= 10000) throw new Error(`Unexpectedly small UI bundle: ${htmlLen}`);
+  console.log(`    Smoke test passed (runtime=node, tools=${JSON.stringify(tools)}, ui_bytes=${htmlLen})`);
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+'@
+        $serverMjs = Join-Path (Join-Path $TargetDir 'bin') 'christmas_server.mjs'
+        & $NodeExe -e $smokeJs $serverMjs
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Node.js MCP server smoke test failed."
+            exit 1
+        }
+    } else {
+        Write-Host "==> Skipping local smoke test (no system node.exe on PATH); Antigravity's bundled Node runtime will launch the server."
+    }
 }
 
 Write-Host ""

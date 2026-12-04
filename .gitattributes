@@ -3,6 +3,7 @@
 # Keep Unix scripts and source files strictly LF so Windows git checkouts never break macOS/Linux
 *.sh text eol=lf
 *.py text eol=lf
+*.mjs text eol=lf
 *.json text eol=lf
 *.md text eol=lf
 *.html text eol=lf
