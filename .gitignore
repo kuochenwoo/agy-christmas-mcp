@@ -1,12 +1,11 @@
-# OS metadata
+# OS junk
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# Python caches
-__pycache__/
-*.py[cod]
-
-# Local runtime plugin state
+# Runtime state & release build outputs
 .data/
-state.json
+release/
+*.tmp.*
+*.pyc
+__pycache__/

@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const APP_URI = "ui://christmas-chat/app.html";
 const MIME_TYPE = "text/html;profile=mcp-app";
-const SERVER_VERSION = "1.4.2";
+const SERVER_VERSION = "1.5.0";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(SCRIPT_DIR, "..");
@@ -132,7 +132,16 @@ function saveState(patch) {
   }
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), "utf8");
+    const tmpFile = `${STATE_FILE}.tmp.${process.pid}.${Date.now()}`;
+    fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2) + "\n", "utf8");
+    try {
+      fs.renameSync(tmpFile, STATE_FILE);
+    } catch {
+      fs.copyFileSync(tmpFile, STATE_FILE);
+      try {
+        fs.unlinkSync(tmpFile);
+      } catch {}
+    }
   } catch (err) {
     process.stderr.write(`[christmas-chat] save_state warning: ${err?.message || err}\n`);
   }
@@ -396,6 +405,22 @@ function main() {
       process.stderr.write(`[christmas-chat] protocol error: ${err?.message || err}\n`);
     }
   });
+
+  // Prevent orphan server processes when stdio pipe closes on Windows or macOS
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try {
+      rl.close();
+    } catch {}
+    process.exit(0);
+  };
+  rl.on("close", shutdown);
+  process.stdin.on("end", shutdown);
+  process.stdin.on("close", shutdown);
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }
 
 main();
