@@ -1,0 +1,57 @@
+{
+  "id": "hakimi-aurora-starlight-dark",
+  "label": "Hakimi Starlight Aurora (星雾双子深)",
+  "mode": "dark",
+  "seeds": {
+    "background": "#141827",
+    "foreground": "#ECEFFE",
+    "primary": "#7F8CE3",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#E2E6FA",
+    "link": "#B4BDF8",
+    "success": "#7CCCB0",
+    "warning": "#E6C17A",
+    "error": "#EB7B93",
+    "sidebar": "#101321",
+    "card": "#1C2136",
+    "homeGlow": "#818CF81E",
+    "border": "#C7D2FE1E",
+    "cardBorder": "#C7D2FE24",
+    "sidebarStrong": "#0C0F1B",
+    "cardStrong": "#232942",
+    "borderStrong": "#C7D2FE36",
+    "cardBorderStrong": "#C7D2FE3D"
+  },
+  "syntax": {
+    "comment": "#828AA8",
+    "punctuation": "#9DA5C4",
+    "property": "#A5C8FA",
+    "deleted": "#F08CA2",
+    "inserted": "#8CE0C0",
+    "tag": "#C7AEFA",
+    "constant": "#D4B6FC",
+    "number": "#F0CA8B",
+    "string": "#94DCC4",
+    "attrName": "#95D2E8",
+    "builtin": "#95D2E8",
+    "operator": "#B6BEE0",
+    "variable": "#E2E8FC",
+    "attrValue": "#9AC8F5",
+    "keyword": "#B7A6FA",
+    "function": "#93BDFC",
+    "className": "#F2B6CE",
+    "regex": "#E3B882"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/hakimi-aurora-night.webp",
+      "rendering": "auto",
+      "opacity": 0.58
+    },
+    "chat": {
+      "src": "assets/wallpapers/hakimi-aurora-night.webp",
+      "rendering": "auto",
+      "opacity": 0.36
+    }
+  }
+}

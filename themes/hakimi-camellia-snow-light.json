@@ -1,0 +1,57 @@
+{
+  "id": "hakimi-camellia-snow-light",
+  "label": "Hakimi Frost Camellia (初雪山茶浅)",
+  "mode": "light",
+  "seeds": {
+    "background": "#FCF8F9",
+    "foreground": "#2D2228",
+    "primary": "#B86B84",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#362A30",
+    "link": "#9F5872",
+    "success": "#488B71",
+    "warning": "#B57E38",
+    "error": "#C45064",
+    "sidebar": "#F4ECEF",
+    "card": "#FFFDFE",
+    "homeGlow": "#D98BA616",
+    "border": "#3D2B3322",
+    "cardBorder": "#3D2B3320",
+    "sidebarStrong": "#ECE1E6",
+    "cardStrong": "#FFFFFF",
+    "borderStrong": "#3D2B333B",
+    "cardBorderStrong": "#3D2B3336"
+  },
+  "syntax": {
+    "comment": "#928088",
+    "punctuation": "#74626A",
+    "property": "#7B5B92",
+    "deleted": "#C45064",
+    "inserted": "#3D8065",
+    "tag": "#A35270",
+    "constant": "#7E5696",
+    "number": "#9E6434",
+    "string": "#3E7D64",
+    "attrName": "#4A7874",
+    "builtin": "#4A7874",
+    "operator": "#7A6368",
+    "variable": "#594252",
+    "attrValue": "#4A6E8A",
+    "keyword": "#9F4E72",
+    "function": "#62589E",
+    "className": "#9E5E3E",
+    "regex": "#9A6238"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/hakimi-camellia-frost.webp",
+      "rendering": "auto",
+      "opacity": 0.62
+    },
+    "chat": {
+      "src": "assets/wallpapers/hakimi-camellia-frost.webp",
+      "rendering": "auto",
+      "opacity": 0.42
+    }
+  }
+}

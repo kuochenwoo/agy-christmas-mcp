@@ -18,7 +18,7 @@ rm -f "${TARGET_DIR}/bin/christmas_server.py" \
       "${TARGET_DIR}/bin/server.mjs" 2>/dev/null || true
 
 # Copy plugin payload cleanly without overwriting existing user state in .data/
-for item in plugin.json mcp_config.json README.md assets bin skills ui; do
+for item in plugin.json mcp_config.json README.md assets bin skills themes ui; do
   if [ -e "${SCRIPT_DIR}/${item}" ]; then
     rm -rf "${TARGET_DIR}/${item}"
     cp -R "${SCRIPT_DIR}/${item}" "${TARGET_DIR}/${item}"

@@ -29,6 +29,7 @@ const PAYLOAD_ITEMS = [
   "assets",
   "bin",
   "skills",
+  "themes",
   "ui"
 ];
 

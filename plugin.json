@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "christmas-chat",
   "displayName": "哈基米输入台",
-  "version": "1.5.0",
-  "description": "支持工作与休闲双模式切换的哈基米输入工作台：工作模式提供简约专业皮肤与低调小猫形象，休闲模式保留圣诞星雾场景与完整互动体验，内置 AI4S 科研与代码模板、专注计时与直发功能。",
+  "version": "1.6.0",
+  "description": "集官方原生 5 套恬静主题（工作浅/深、星雾双子、初雪山茶、松烟白茶）与工作/休闲双模式输入工作台于一体的 Antigravity 插件，内置 AI4S 科研与代码模板、微纹理壁纸与真消息直发功能。",
   "logo": "assets/avatar_icon.png",
   "suggestedPrompts": [
     "打开哈基米输入台",

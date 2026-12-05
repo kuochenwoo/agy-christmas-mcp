@@ -1,0 +1,57 @@
+{
+  "id": "hakimi-pine-tea-light",
+  "label": "Hakimi Pine Mist Tea (松烟白茶浅)",
+  "mode": "light",
+  "seeds": {
+    "background": "#F6F9F7",
+    "foreground": "#1F2C26",
+    "primary": "#4A7E68",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#26342D",
+    "link": "#3D735E",
+    "success": "#3F8E66",
+    "warning": "#B27F32",
+    "error": "#C3504B",
+    "sidebar": "#ECF2EE",
+    "card": "#FCFDFC",
+    "homeGlow": "#4A7E6814",
+    "border": "#263A3022",
+    "cardBorder": "#263A301F",
+    "sidebarStrong": "#E1EAE4",
+    "cardStrong": "#FFFFFF",
+    "borderStrong": "#263A303B",
+    "cardBorderStrong": "#263A3036"
+  },
+  "syntax": {
+    "comment": "#7D8C84",
+    "punctuation": "#5F6E66",
+    "property": "#38688C",
+    "deleted": "#C3504B",
+    "inserted": "#357D58",
+    "tag": "#317056",
+    "constant": "#6A5A96",
+    "number": "#9A642B",
+    "string": "#357D58",
+    "attrName": "#34726A",
+    "builtin": "#34726A",
+    "operator": "#5A6C62",
+    "variable": "#2C5947",
+    "attrValue": "#366B7A",
+    "keyword": "#2E6D55",
+    "function": "#366594",
+    "className": "#8E5D2D",
+    "regex": "#8A5E2F"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/hakimi-pine-tea-mist.webp",
+      "rendering": "auto",
+      "opacity": 0.62
+    },
+    "chat": {
+      "src": "assets/wallpapers/hakimi-pine-tea-mist.webp",
+      "rendering": "auto",
+      "opacity": 0.42
+    }
+  }
+}

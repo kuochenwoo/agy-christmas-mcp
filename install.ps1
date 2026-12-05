@@ -42,7 +42,7 @@ foreach ($stale in @('christmas_server.py', 'run_server.sh', 'run_server.cmd', '
 }
 
 # Sync plugin payload in-place (preserves .data\state.json)
-foreach ($item in @('plugin.json', 'mcp_config.json', 'README.md', 'assets', 'bin', 'skills', 'ui')) {
+foreach ($item in @('plugin.json', 'mcp_config.json', 'README.md', 'assets', 'bin', 'skills', 'themes', 'ui')) {
     $srcPath = Join-Path $ScriptDir $item
     $dstPath = Join-Path $TargetDir $item
     if ([System.IO.Directory]::Exists($srcPath)) {
@@ -66,7 +66,9 @@ $requiredFiles = @(
     'ui\app.html',
     'assets\avatar_icon.png',
     'skills\christmas-composer\SKILL.md',
-    'skills\hakimi-persona\SKILL.md'
+    'skills\hakimi-persona\SKILL.md',
+    'themes\hakimi-aurora-starlight-dark.json',
+    'themes\hakimi-work-slate-light.json'
 )
 foreach ($rel in $requiredFiles) {
     $full = Join-Path $TargetDir $rel
@@ -75,7 +77,7 @@ foreach ($rel in $requiredFiles) {
         exit 1
     }
 }
-Write-Host "==> Verified plugin payload files (7/7 present)."
+Write-Host "==> Verified plugin payload files (9/9 present)."
 
 $nodeCmd = Get-Command 'node.exe' -ErrorAction SilentlyContinue
 if ($nodeCmd) {
